@@ -468,5 +468,10 @@
   "{name} Campaign Report": "Relatório da campanha {name}",
   "{type} post": "Publicação {type}",
   "”": "”",
-  "← Campaigns": "← Campanhas"
+  "← Campaigns": "← Campanhas",
+  "Image links must start with https://": "Os links de imagem devem começar com https://",
+  "Images need an opening DM. Turn on the opening DM so the images can be sent after they tap its button.": "Imagens precisam de uma DM de abertura. Ative-a para enviar as imagens depois que tocarem no botão.",
+  "Remove image": "Remover imagem",
+  "+ Add An Image": "+ Adicionar uma imagem",
+  "Images are sent first, in order, right before this message. They need the opening DM, because Instagram only allows one message until the person taps its button.": "As imagens são enviadas primeiro, em ordem, logo antes desta mensagem. Elas precisam da DM de abertura, porque o Instagram só permite uma mensagem até a pessoa tocar no botão."
 }

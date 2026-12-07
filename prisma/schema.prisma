@@ -206,6 +206,10 @@ model Automation {
   // postId / matchAnyPost do not apply to it.
   dmTriggerEnabled Boolean @default(false)
   dmMessage      String
+  // Images sent (in order) right before the reveal message. Instagram allows
+  // only one private reply per comment, so images go out once a conversation
+  // is open: after the opening-DM / follow button tap, or on a DM trigger.
+  dmImageUrls    String[] @default([])
   openingDmEnabled     Boolean @default(false)
   openingDmMessage     String?
   openingDmButtonLabel String?

@@ -216,6 +216,31 @@ export async function sendDirectMessage({
   return sendZernioMessage({ context, recipientId: userId, text: message });
 }
 
+/**
+ * Send an image DM. Only the direct Meta connection supports this; Zernio
+ * accounts skip images and still get the text message.
+ */
+export async function sendDirectImageMessage({
+  context,
+  instagramAccountId,
+  userId,
+  imageUrl,
+}: {
+  context: InstagramContext;
+  instagramAccountId: string;
+  userId: string;
+  imageUrl: string;
+}) {
+  if (context.provider === "META")
+    return meta.sendDirectImageMessage(
+      context,
+      instagramAccountId,
+      userId,
+      imageUrl
+    );
+  return null;
+}
+
 export async function sendDirectMessageWithLinkButton({
   context,
   instagramAccountId,

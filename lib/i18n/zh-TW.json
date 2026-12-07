@@ -468,5 +468,10 @@
   "{name} Campaign Report": "{name} 活動報表",
   "{type} post": "{type} 貼文",
   "”": "」",
-  "← Campaigns": "← 返回活動列表"
+  "← Campaigns": "← 返回活動列表",
+  "Image links must start with https://": "圖片連結必須以 https:// 開頭",
+  "Images need an opening DM. Turn on the opening DM so the images can be sent after they tap its button.": "附圖需要開啟「開場私訊」，對方按下按鈕後才能送出圖片。",
+  "Remove image": "移除圖片",
+  "+ Add An Image": "+ 新增圖片",
+  "Images are sent first, in order, right before this message. They need the opening DM, because Instagram only allows one message until the person taps its button.": "圖片會依序在這則訊息之前送出。需要開啟「開場私訊」，因為對方按下按鈕前，Instagram 只允許傳一則訊息。"
 }

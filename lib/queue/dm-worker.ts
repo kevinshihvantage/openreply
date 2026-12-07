@@ -27,6 +27,7 @@ import {
   getUserFollowStatus,
   resolveRecipientName,
   sendCommentReply,
+  sendDirectImageMessage,
   sendDirectMessage,
   sendDirectMessageWithButton,
   sendDirectMessageWithLinkButton,
@@ -212,10 +213,47 @@ function buildInlineLinkFallback(
 
 type RevealAutomation = {
   dmMessage: string;
+  dmImageUrls?: string[];
   linkButtonLabel: string | null;
   trackedLinks: WorkerTrackedLink[];
   instagramAccount: { instagramId: string };
 };
+
+/**
+ * Send a campaign's images, in order, ahead of its reveal message. Best-effort:
+ * a failed image is logged and skipped so the text (and its link) still goes
+ * out, and a retry of the reveal never re-sends images that already arrived.
+ */
+async function sendRevealImages({
+  accessToken,
+  instagramAccountId,
+  userId,
+  imageUrls,
+  context,
+}: {
+  accessToken: InstagramContext;
+  instagramAccountId: string;
+  userId: string;
+  imageUrls: string[];
+  context: string;
+}): Promise<void> {
+  for (const imageUrl of imageUrls) {
+    if (!imageUrl.trim()) continue;
+    try {
+      await sendDirectImageMessage({
+        context: accessToken,
+        instagramAccountId,
+        userId,
+        imageUrl: imageUrl.trim(),
+      });
+    } catch (error) {
+      console.log(
+        `[DM Worker] Image not delivered in ${context}, sending the text anyway:`,
+        formatError(error)
+      );
+    }
+  }
+}
 
 /**
  * Deliver a campaign's reveal message as a direct message. Shared by the
@@ -235,6 +273,14 @@ async function sendRevealDirectMessage({
   commenterName: string | null;
   context: string;
 }): Promise<void> {
+  await sendRevealImages({
+    accessToken,
+    instagramAccountId: automation.instagramAccount.instagramId,
+    userId,
+    imageUrls: automation.dmImageUrls ?? [],
+    context,
+  });
+
   if (automation.trackedLinks.length === 0) {
     await sendDirectMessage({
       context: accessToken,

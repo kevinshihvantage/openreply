@@ -24,6 +24,11 @@ import {
 // immediately), so never cache it at the route or CDN layer.
 export const dynamic = "force-dynamic";
 
+// Images sent before the reveal message: public https URLs, up to 5.
+const dmImageUrlsSchema = z
+  .array(z.string().trim().url().startsWith("https://"))
+  .max(5);
+
 const createAutomationSchema = z
   .object({
     name: z.string().min(1).max(100),
@@ -37,6 +42,7 @@ const createAutomationSchema = z
     matchAnyWord: z.boolean().optional().default(false),
     dmTriggerEnabled: z.boolean().optional().default(false),
     dmMessage: z.string().min(1).max(1000),
+    dmImageUrls: dmImageUrlsSchema.optional().default([]),
     openingDmEnabled: z.boolean().optional().default(false),
     openingDmMessage: z.string().max(1000).optional().nullable(),
     openingDmButtonLabel: z.string().max(64).optional().nullable(),
@@ -87,7 +93,13 @@ const createAutomationSchema = z
       (Boolean(d.openingDmMessage?.trim()) &&
         Boolean(d.openingDmButtonLabel?.trim())),
     { message: "Opening DM needs a message and a button label", path: ["openingDmMessage"] }
-  );
+  )
+  // Images go out after the opening DM's button tap: Instagram allows only
+  // one private reply per comment, so without it they could never be sent.
+  .refine((d) => d.dmImageUrls.length === 0 || d.openingDmEnabled, {
+    message: "Images need an opening DM",
+    path: ["dmImageUrls"],
+  });
 
 const updateAutomationSchema = z.object({
   name: z.string().min(1).max(100).optional(),
@@ -101,6 +113,7 @@ const updateAutomationSchema = z.object({
   matchAnyWord: z.boolean().optional(),
   dmTriggerEnabled: z.boolean().optional(),
   dmMessage: z.string().min(1).max(1000).optional(),
+  dmImageUrls: dmImageUrlsSchema.optional(),
   openingDmEnabled: z.boolean().optional(),
   openingDmMessage: z.string().max(1000).optional().nullable(),
   openingDmButtonLabel: z.string().max(64).optional().nullable(),
@@ -385,6 +398,7 @@ export async function POST(request: NextRequest) {
       matchAnyWord,
       dmTriggerEnabled: parsed.data.dmTriggerEnabled,
       dmMessage: parsed.data.dmMessage,
+      dmImageUrls: parsed.data.dmImageUrls,
       openingDmEnabled,
       openingDmMessage: openingDmEnabled
         ? parsed.data.openingDmMessage || null

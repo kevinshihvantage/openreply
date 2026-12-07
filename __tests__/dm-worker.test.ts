@@ -8,6 +8,7 @@ const {
   mockGetUserFollowStatus,
   mockSendDirectMessageWithButton,
   mockSendDirectMessage,
+  mockSendDirectImageMessage,
   mockSendDirectMessageWithLinkButton,
   mockDecryptToken,
   mockMatchKeywords,
@@ -49,6 +50,7 @@ const {
   mockGetUserFollowStatus: vi.fn(),
   mockSendDirectMessageWithButton: vi.fn(),
   mockSendDirectMessage: vi.fn(),
+  mockSendDirectImageMessage: vi.fn(),
   mockSendDirectMessageWithLinkButton: vi.fn(),
   mockDecryptToken: vi.fn(),
   mockMatchKeywords: vi.fn(),
@@ -74,6 +76,7 @@ vi.mock("@/lib/meta/client", () => ({
   getUserFollowStatus: mockGetUserFollowStatus,
   sendDirectMessageWithButton: mockSendDirectMessageWithButton,
   sendDirectMessage: mockSendDirectMessage,
+  sendDirectImageMessage: mockSendDirectImageMessage,
   sendDirectMessageWithLinkButton: mockSendDirectMessageWithLinkButton,
   sendCommentReply: vi.fn(),
   MetaApiError: class MetaApiError extends Error {
@@ -732,6 +735,57 @@ describe("DM Worker — Full Pipeline", () => {
     // Follow status is verified on the tap, not at comment time.
     expect(mockGetUserFollowStatus).not.toHaveBeenCalled();
     expect(mockSendPrivateReplyWithLinkButton).not.toHaveBeenCalled();
+  });
+
+  it("should send the campaign images, in order, before the reveal text on a button tap", async () => {
+    mockPrisma.automation.findMany.mockResolvedValue([]);
+    mockPrisma.automation.findFirst.mockResolvedValue({
+      ...mockAutomation,
+      dmImageUrls: ["https://example.com/a.jpg", "https://example.com/b.png"],
+      trackedLinks: [],
+    });
+    const order: string[] = [];
+    mockSendDirectImageMessage.mockImplementation(
+      async (_auth: unknown, _ig: unknown, _user: unknown, url: string) => {
+        order.push(url);
+        return { recipient_id: "commenter_999", message_id: url };
+      }
+    );
+    mockSendDirectMessage.mockImplementation(async () => {
+      order.push("text");
+      return { recipient_id: "commenter_999", message_id: "text" };
+    });
+
+    const processor = getProcessor();
+    await processor(createMockPostbackJob());
+
+    expect(mockSendDirectImageMessage).toHaveBeenCalledWith(
+      META_AUTH,
+      "ig_456",
+      "commenter_999",
+      "https://example.com/a.jpg"
+    );
+    expect(order).toEqual([
+      "https://example.com/a.jpg",
+      "https://example.com/b.png",
+      "text",
+    ]);
+  });
+
+  it("should still send the reveal text when an image fails", async () => {
+    mockPrisma.automation.findMany.mockResolvedValue([]);
+    mockPrisma.automation.findFirst.mockResolvedValue({
+      ...mockAutomation,
+      dmImageUrls: ["https://example.com/broken.jpg"],
+      trackedLinks: [],
+    });
+    mockSendDirectImageMessage.mockRejectedValue(new Error("bad image"));
+
+    const processor = getProcessor();
+    await processor(createMockPostbackJob());
+
+    expect(mockSendDirectImageMessage).toHaveBeenCalledTimes(1);
+    expect(mockSendDirectMessage).toHaveBeenCalledTimes(1);
   });
 
   it("should deliver the next DM from a read fallback when no button tap has sent it yet", async () => {
